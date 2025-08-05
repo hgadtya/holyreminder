@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HolyReminder.</title>
+    <link rel="icon" href="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/f184fe4a-b085-4a25-bf60-a88dacc5a7a8.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        :root {
+            --primary: #5e35b1;
+            --primary-light: #8e6cdf;
+            --secondary: #26a69a;
+            --dark: #263238;
+            --light: #eceff1;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            /* background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ef 100%); */
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .task-card {
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .task-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        
+        .priority-high {
+            border-left: 5px solid #ef5350;
+        }
+        
+        .priority-medium {
+            border-left: 5px solid #ffb74d;
+        }
+        
+        .priority-low {
+            border-left: 5px solid #66bb6a;
+        }
+        
+        .notification-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: #ef5350;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .animate-bounce {
+            animation: bounce 1.5s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        
+        /* Dark mode toggle styles */
+        .mode-toggle {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 30px;
+        }
+        
+        .mode-toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background-color: #5e35b1;
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(30px);
+        }
+        
+        /* Dark mode styles */
+        body.dark-mode {
+            background: linear-gradient(135deg, #263238 0%, #37474f 100%);
+            color: #eceff1;
+        }
+        
+        body.dark-mode .task-card {
+            background-color: #37474f;
+            color: #eceff1;
+        }
+        
+        body.dark-mode .form-container {
+            background-color: #37474f;
+        }
+        
+        body.dark-mode input, 
+        body.dark-mode select, 
+        body.dark-mode textarea {
+            background-color: #455a64;
+            color: #eceff1;
+            border-color: #607d8b;
+        }
+        
+        body.dark-mode .btn-primary {
+            background-color: #8e6cdf;
+        }
+        
+        body.dark-mode .btn-primary:hover {
+            background-color: #5e35b1;
+        }
+    </style>
+</head>
+<body class="bg-gray-600">
+    <header class="bg-gray-800 shadow-md">
+        <div class="max-w-6xl mx-auto px-4 py-6 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="relative">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/f184fe4a-b085-4a25-bf60-a88dacc5a7a8.png" alt="Calendar icon in circular purple background" class="w-10 h-10 rounded-full">
+                    <span class="notification-badge animate-bounce">!</span>
+                </div>
+                <h1 class="text-2xl text-purple-600" style="font-weight: 800;">Holy<span style="color: #00c0c0;">Reminder</span>.</h1>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-1">
+                <div class="form-container bg-gray-800 rounded-lg p-6 shadow-xl sticky top-6">
+                    <h2 class="text-xl font-semibold mb-6 text-white">+ Add Reminder</h2>
+                    <form id="taskForm" class="space-y-4">
+                        <div>
+                            <label for="taskName" class="block text-sm font-medium mb-1" style="color: #00c0c0; font-weight: 800;">Task Name</label>
+                            <input type="text" id="taskName" name="taskName" required 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                        </div>
+                        
+                        <div>
+                            <label for="taskDescription" class="block text-sm font-medium mb-1" style="color: #00c0c0; font-weight: 800;">Description</label>
+                            <textarea id="taskDescription" name="taskDescription" rows="3"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500"></textarea>
+                        </div>
+                        
+                        <div>
+                            <label for="dueDate" class="block text-sm font-medium text-purple-600 mb-1" style="font-weight: 800;">Due Date</label>
+                            <input type="datetime-local" id="dueDate" name="dueDate" required 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                        </div>
+                        
+                        <div>
+                            <label for="priority" class="block text-sm font-medium mb-1" style="color: #00c0c0; font-weight: 800;">Priority</label>
+                            <select id="priority" name="priority" required
+                                class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="category" class="block text-sm font-medium text-purple-600 mb-1" style="font-weight: 800;">Category</label>
+                            <input type="text" id="category" name="category" placeholder="Work, Personal, Shopping..."
+                                class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                        </div>
+                        
+                        <div>
+                            <label for="reminderTime" class="block text-sm font-medium mb-1" style="color: #00c0c0; font-weight: 800;">Remind Me Before</label>
+                            <select id="reminderTime" name="reminderTime"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                                <option value="5">5 minutes</option>
+                                <option value="15" selected>15 minutes</option>
+                                <option value="30">30 minutes</option>
+                                <option value="60">1 hour</option>
+                                <option value="1440">1 day</option>
+                            </select>
+                        </div>
+                        
+                        <button type="submit" class="btn-primary w-full py-2 px-4 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-md transition duration-300">
+                            Add Reminder
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Task List -->
+            <div class="lg:col-span-2">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-semibold text-purple-500">Your Reminders</h2>
+                    <div class="flex space-x-2">
+                        <button id="filterAll" class="px-3 py-1 text-xs font-medium rounded-full bg-purple-100 text-purple-700">All</button>
+                        <button id="filterHigh" class="px-3 py-1 text-xs font-medium rounded-full bg-red-100 text-red-700">High</button>
+                        <button id="filterMedium" class="px-3 py-1 text-xs font-medium rounded-full bg-amber-100 text-amber-700">Medium</button>
+                        <button id="filterLow" class="px-3 py-1 text-xs font-medium rounded-full bg-green-100 text-green-700">Low</button>
+                    </div>
+                </div>
+                
+                <div id="taskList" class="space-y-4">
+                    <!-- Task cards will be added here dynamically -->
+                    
+                    <!-- Example Task Card (will be hidden when JS loads) -->
+                    <div class="task-card hidden bg-white rounded-lg p-4 shadow-sm priority-high">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <h3 class="font-semibold text-lg">Complete Project Proposal</h3>
+                                <p class="text-sm text-gray-500">Finish writing and submit to client</p>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-800">Work</span>
+                                <div class="relative">
+                                    <button class="p-1 text-gray-400 hover:text-gray-600">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between mt-4">
+                            <div class="flex items-center space-x-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span class="text-sm font-medium text-red-500">Due Today at 16:30</span>
+                            </div>
+                            <button class="text-sm font-medium text-purple-600 hover:text-purple-700">Mark as Done</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Empty State -->
+                <div id="emptyState" class="text-center py-12 hidden">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/9a660891-d6ab-4e5a-b1c0-7a46cdacf85b.png" alt="Notebook with checklist icons" class="mx-auto w-24 h-24 mb-4 rounded-xl">
+                    <h3 class="text-lg font-medium text-white mb-0" style="font-weight: 800;">No reminders yet</h3>
+                    <p class="mb-6" style="color: #00c0c0; font-weight: 800;">Add your first reminder and we'll keep track of it for you!</p>
+                    <button class="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700" style="font-weight: 800;">Add Reminder</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Notification Modal -->
+    <div id="notificationModal" class="fixed bottom-4 right-4 w-80 bg-white rounded-lg shadow-lg p-4 hidden z-50">
+        <div class="flex justify-between items-start mb-2">
+            <h3 class="font-medium">Reminder!</h3>
+            <button id="closeNotification" class="text-gray-400 hover:text-gray-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        <p id="notificationContent" class="text-sm text-gray-600 mb-3"></p>
+        <div class="flex justify-between items-center">
+            <span id="notificationTime" class="text-xs text-gray-500"></span>
+            <button id="snoozeNotification" class="text-sm font-medium text-purple-600 hover:text-purple-700">Snooze 5min</button>
+        </div>
+    </div>
+
+    <script>
+        // Tasks data
+        let tasks = [];
+        let notifications = [];
+        
+        // DOM Elements
+        const taskForm = document.getElementById('taskForm');
+        const taskList = document.getElementById('taskList');
+        const emptyState = document.getElementById('emptyState');
+        const notificationModal = document.getElementById('notificationModal');
+        const notificationContent = document.getElementById('notificationContent');
+        const notificationTime = document.getElementById('notificationTime');
+        const closeNotification = document.getElementById('closeNotification');
+        const snoozeNotification = document.getElementById('snoozeNotification');
+        const modeToggle = document.getElementById('modeToggle');
+        
+        // Filter buttons
+        const filterButtons = {
+            all: document.getElementById('filterAll'),
+            high: document.getElementById('filterHigh'),
+            medium: document.getElementById('filterMedium'),
+            low: document.getElementById('filterLow')
+        };
+        
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load saved tasks from localStorage
+            loadTasks();
+            
+            // Set up event listeners
+            taskForm.addEventListener('submit', addTask);
+            closeNotification.addEventListener('click', hideNotification);
+            snoozeNotification.addEventListener('click', snoozeReminder);
+            modeToggle.addEventListener('change', toggleDarkMode);
+            
+            // Set up filter buttons
+            Object.keys(filterButtons).forEach(key => {
+                filterButtons[key].addEventListener('click', () => filterTasks(key.toLowerCase()));
+            });
+
+            // Check for dark mode preference
+            if (localStorage.getItem('darkMode') === 'enabled') {
+                document.body.classList.add('dark-mode');
+                modeToggle.checked = true;
+            }
+            
+            // Check for due reminders
+            checkForDueReminders();
+        });
+        
+        // Load tasks from localStorage
+        function loadTasks() {
+            const savedTasks = localStorage.getItem('reminders');
+            if (savedTasks) {
+                tasks = JSON.parse(savedTasks);
+                renderTasks();
+            } else {
+                showEmptyState();
+            }
+            
+            // Check for notifications
+            const savedNotifications = localStorage.getItem('reminderNotifications');
+            if (savedNotifications) {
+                notifications = JSON.parse(savedNotifications);
+            }
+        }
+        
+        // Save tasks to localStorage
+        function saveTasks() {
+            localStorage.setItem('reminders', JSON.stringify(tasks));
+            
+            if (tasks.length === 0) {
+                showEmptyState();
+            } else {
+                hideEmptyState();
+            }
+        }
+        
+        // Add a new task
+        function addTask(e) {
+            e.preventDefault();
+            
+            const taskName = document.getElementById('taskName').value;
+            const taskDescription = document.getElementById('taskDescription').value;
+            const dueDate = document.getElementById('dueDate').value;
+            const priority = document.getElementById('priority').value;
+            const category = document.getElementById('category').value || 'Uncategorized';
+            const reminderTime = document.getElementById('reminderTime').value;
+            
+            // Calculate reminder time
+            const dueDateObj = new Date(dueDate);
+            const reminderTimeInMs = parseInt(reminderTime) * 60 * 1000;
+            const reminderDate = new Date(dueDateObj.getTime() - reminderTimeInMs);
+            
+            const newTask = {
+                id: Date.now().toString(),
+                name: taskName,
+                description: taskDescription,
+                dueDate: dueDate,
+                priority: priority,
+                category: category,
+                reminderTime: reminderTime,
+                reminderDate: reminderDate.toISOString(),
+                completed: false,
+                createdAt: new Date().toISOString()
+            };
+            
+            tasks.push(newTask);
+            saveTasks();
+            renderTasks();
+            
+            // Reset form
+            taskForm.reset();
+            
+            // Start checking for reminders
+            startReminderChecks();
+        }
+        
+        // Render all tasks
+        function renderTasks() {
+            taskList.innerHTML = '';
+            
+            if (tasks.length === 0) {
+                showEmptyState();
+                return;
+            }
+            
+            tasks.forEach(task => {
+                const taskElement = createTaskElement(task);
+                taskList.appendChild(taskElement);
+            });
+        }
+        
+        // Create a task element
+        function createTaskElement(task) {
+            const dueDate = new Date(task.dueDate);
+            const formattedDate = dueDate.toLocaleString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            
+            const priorityClass = `priority-${task.priority}`;
+            const priorityColors = {
+                high: {text: 'text-red-500', bg: 'bg-red-100'},
+                medium: {text: 'text-amber-500', bg: 'bg-amber-100'},
+                low: {text: 'text-green-500', bg: 'bg-green-100'}
+            };
+            
+            const taskCard = document.createElement('div');
+            taskCard.className = `task-card bg-white rounded-lg p-4 shadow-sm ${priorityClass}`;
+            taskCard.dataset.id = task.id;
+            // taskCard.dataset.priority = task.priority;
+            taskCard.dataset.priority = task.priority.toLowerCase();
+            
+            taskCard.innerHTML = `
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <h3 class="font-semibold text-lg">${task.name}</h3>
+                        ${task.description ? `<p class="text-sm text-gray-500">${task.description}</p>` : ''}
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-800">${task.category}</span>
+                        <div class="relative">
+                            <button class="p-1 text-gray-400 hover:text-gray-600 task-actions">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between mt-4">
+                    <div class="flex items-center space-x-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ${priorityColors[task.priority].text}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span class="text-sm font-medium ${priorityColors[task.priority].text}">Due ${formattedDate}</span>
+                    </div>
+                    <button class="text-sm font-medium text-purple-600 hover:text-purple-700 complete-task">
+                        ${task.completed ? 'Completed' : 'Mark as Done'}
+                    </button>
+                </div>
+            `;
+            
+            // Add event listeners
+            const completeButton = taskCard.querySelector('.complete-task');
+            completeButton.addEventListener('click', () => toggleTaskCompletion(task.id));
+            
+            const actionsButton = taskCard.querySelector('.task-actions');
+            actionsButton.addEventListener('click', (e) => showTaskActions(e, task.id));
+            
+            return taskCard;
+        }
+        
+        // Toggle task completion
+        function toggleTaskCompletion(taskId) {
+            const taskIndex = tasks.findIndex(task => task.id === taskId);
+            if (taskIndex !== -1) {
+                tasks[taskIndex].completed = !tasks[taskIndex].completed;
+                saveTasks();
+                renderTasks();
+                
+                // Remove from notifications if completed
+                if (tasks[taskIndex].completed) {
+                    notifications = notifications.filter(notification => notification.taskId !== taskId);
+                    localStorage.setItem('reminderNotifications', JSON.stringify(notifications));
+                }
+            }
+        }
+        
+        // Show task actions (edit/delete)
+        function showTaskActions(e, taskId) {
+            // In a real app, this would show a dropdown menu with actions
+            const taskIndex = tasks.findIndex(task => task.id === taskId);
+            if (taskIndex !== -1) {
+                if (confirm('Are you sure you want to delete this reminder?')) {
+                    tasks.splice(taskIndex, 1);
+                    saveTasks();
+                    renderTasks();
+                    
+                    // Remove from notifications
+                    notifications = notifications.filter(notification => notification.taskId !== taskId);
+                    localStorage.setItem('reminderNotifications', JSON.stringify(notifications));
+                }
+            }
+        }
+        
+        // Filter tasks by priority
+        function filterTasks(filter) {
+            if (filter === 'all') {
+                document.querySelectorAll('.task-card').forEach(card => {
+                    card.style.display = '';
+                });
+            } else {
+                document.querySelectorAll('.task-card').forEach(card => {
+                    if (card.dataset.priority === filter) {
+                        card.style.display = '';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            }
+
+            // Tambahkan efek aktif di tombol yang dipilih
+            Object.keys(filterButtons).forEach(key => {
+                if (key === filter) {
+                    filterButtons[key].classList.add('ring-2', 'ring-purple-500');
+                } else {
+                    filterButtons[key].classList.remove('ring-2', 'ring-purple-500');
+                }
+            });
+        }
+
+        
+        // Show empty state
+        function showEmptyState() {
+            emptyState.classList.remove('hidden');
+            taskList.classList.add('hidden');
+        }
+        
+        // Hide empty state
+        function hideEmptyState() {
+            emptyState.classList.add('hidden');
+            taskList.classList.remove('hidden');
+        }
+        
+        // Start checking for reminders
+        function startReminderChecks() {
+            // Check every minute for due reminders
+            setInterval(checkForDueReminders, 60000);
+        }
+        
+        // Check for due reminders
+        function checkForDueReminders() {
+            const now = new Date();
+            
+            // Filter tasks that need reminders but haven't been reminded yet
+            const tasksToRemind = tasks.filter(task => {
+                const reminderDate = new Date(task.reminderDate);
+                return !task.completed && 
+                       now >= reminderDate && 
+                       !notifications.some(n => n.taskId === task.id && !n.snoozed);
+            });
+            
+            // Show notifications
+            tasksToRemind.forEach(task => {
+                showNotification(task);
+                
+                // Add to notifications
+                notifications.push({
+                    taskId: task.id,
+                    remindedAt: new Date().toISOString(),
+                    snoozed: false
+                });
+                
+                localStorage.setItem('reminderNotifications', JSON.stringify(notifications));
+            });
+        }
+        
+        // Show notification
+        function showNotification(task) {
+            notificationContent.textContent = `${task.name} is due soon!`;
+            notificationTime.textContent = `Due: ${new Date(task.dueDate).toLocaleString()}`;
+            notificationModal.dataset.taskId = task.id;
+            
+            notificationModal.classList.remove('hidden');
+            
+            // Auto-hide after 30 seconds
+            setTimeout(() => {
+                if (!notificationModal.classList.contains('hidden')) {
+                    notificationModal.classList.add('hidden');
+                }
+            }, 30000);
+        }
+        
+        // Hide notification
+        function hideNotification() {
+            notificationModal.classList.add('hidden');
+        }
+        
+        // Snooze reminder
+        function snoozeReminder() {
+            const taskId = notificationModal.dataset.taskId;
+            const notificationIndex = notifications.findIndex(n => n.taskId === taskId);
+            
+            if (notificationIndex !== -1) {
+                notifications[notificationIndex].snoozed = true;
+                localStorage.setItem('reminderNotifications', JSON.stringify(notifications));
+                
+                // Snooze for 5 minutes
+                setTimeout(() => {
+                    const notificationIndex = notifications.findIndex(n => n.taskId === taskId);
+                    if (notificationIndex !== -1) {
+                        notifications[notificationIndex].snoozed = false;
+                        localStorage.setItem('reminderNotifications', JSON.stringify(notifications));
+                        
+                        const task = tasks.find(t => t.id === taskId);
+                        if (task && !task.completed) {
+                            showNotification(task);
+                        }
+                    }
+                }, 5 * 60 * 1000); // 5 minutes
+            }
+            
+            hideNotification();
+        }
+        
+        // Toggle dark mode
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            
+            if (document.body.classList.contains('dark-mode')) {
+                localStorage.setItem('darkMode', 'enabled');
+            } else {
+                localStorage.setItem('darkMode', 'disabled');
+            }
+        }
+    </script>
+    <footer class="bg-gray-800">
+        <p style="color: #00c0c0; font-size: 12px;" class="p-4 text-center font-bold">@Credit and encryption included. <span style="color: white;">|</span> <a style="text-decoration: underline; color: #7c3ff4;" href="https://instagram.com/@wtf.d1tya">@wtf.d1tya</a></p>
+    </footer>
+</body>
+</html>
